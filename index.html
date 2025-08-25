@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 Bộ Nhân bản Audio MP3</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        input[type="url"], select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="url"]:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-bottom: 15px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .progress {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin: 20px 0;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .status {
+            text-align: center;
+            margin: 15px 0;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .status.loading {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status.success {
+            background: #e8f5e8;
+            color: #2e7d32;
+        }
+
+        .status.error {
+            background: #ffebee;
+            color: #c62828;
+        }
+
+        .audio-preview {
+            margin: 20px 0;
+            text-align: center;
+        }
+
+        audio {
+            width: 100%;
+            margin: 10px 0;
+        }
+
+        .download-section {
+            display: none;
+            text-align: center;
+            margin-top: 25px;
+        }
+
+        .download-btn {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            transition: transform 0.2s ease;
+        }
+
+        .download-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .tips {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .tips h3 {
+            margin-bottom: 8px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 Bộ Nhân bản Audio</h1>
+
+        <div class="input-group">
+            <label for="mp3Url">Dán link MP3 của bạn:</label>
+            <input type="url" id="mp3Url" placeholder="https://example.com/audio.mp3" />
+        </div>
+
+        <div class="input-group">
+            <label for="multiplier">Chọn mức nhân bản:</label>
+            <select id="multiplier">
+                <option value="2">x2</option>
+                <option value="3">x3</option>
+                <option value="4">x4</option>
+                <option value="5" selected>x5 (Mặc định)</option>
+                <option value="6">x6</option>
+                <option value="10">x10</option>
+            </select>
+        </div>
+
+        <button class="btn" id="processBtn" onclick="processAudio()">
+            Xử lý và ghép nối
+        </button>
+
+        <div class="progress" id="progressBar">
+            <div class="progress-bar" id="progressFill"></div>
+        </div>
+
+        <div class="status" id="status"></div>
+
+        <div class="audio-preview" id="audioPreview"></div>
+
+        <div class="download-section" id="downloadSection">
+            <a class="download-btn" id="downloadBtn" download="processed_audio.wav">
+                📥 Tải file xuống
+            </a>
+        </div>
+
+        <div class="tips">
+            <h3>💡 Lưu ý:</h3>
+            • Link audio phải có thể truy cập công khai.<br>
+            • Quá trình xử lý có thể mất vài giây tùy theo kích thước file.<br>
+            • File sẽ có độ dài gấp **mức nhân bản** bạn đã chọn.
+        </div>
+    </div>
+
+    <script>
+        let audioContext;
+        let processedAudioBuffer;
+
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusEl = document.getElementById('status');
+            statusEl.textContent = message;
+            statusEl.className = `status ${type}`;
+            statusEl.style.display = 'block';
+        }
+
+        function showProgress(show, percent = 0) {
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            
+            if (show) {
+                progressBar.style.display = 'block';
+                progressFill.style.width = percent + '%';
+            } else {
+                progressBar.style.display = 'none';
+            }
+        }
+
+        async function fetchAudioData(url) {
+            const proxies = [
+                '',
+                'https://api.allorigins.win/raw?url=',
+                'https://corsproxy.io/?',
+                'https://cors-anywhere.herokuapp.com/',
+                'https://api.codetabs.com/v1/proxy?quest='
+            ];
+
+            let lastError;
+            
+            for (let i = 0; i < proxies.length; i++) {
+                try {
+                    const proxyUrl = proxies[i] + encodeURIComponent(url);
+                    const finalUrl = i === 0 ? url : proxyUrl;
+                    
+                    showStatus(`Đang thử phương pháp ${i + 1}/${proxies.length}...`, 'loading');
+                    
+                    const response = await fetch(finalUrl, {
+                        method: 'GET',
+                        headers: {
+                            'Accept': 'audio/*,*/*',
+                        },
+                        mode: i === 0 ? 'cors' : 'cors'
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const arrayBuffer = await response.arrayBuffer();
+                    
+                    if (arrayBuffer.byteLength === 0) {
+                        throw new Error('File rỗng');
+                    }
+
+                    return arrayBuffer;
+                } catch (error) {
+                    console.log(`Phương pháp ${i + 1} thất bại:`, error);
+                    lastError = error;
+                    continue;
+                }
+            }
+
+            try {
+                showStatus('Đang thử phương pháp cuối cùng...', 'loading');
+                return await fetchWithAudioElement(url);
+            } catch (error) {
+                throw new Error(`Không thể tải file: ${lastError.message}`);
+            }
+        }
+
+        function fetchWithAudioElement(url) {
+            return new Promise((resolve, reject) => {
+                const audio = new Audio();
+                audio.crossOrigin = 'anonymous';
+                
+                audio.addEventListener('canplaythrough', async () => {
+                    try {
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const source = audioCtx.createMediaElementSource(audio);
+                        const dest = audioCtx.createMediaStreamDestination();
+                        source.connect(dest);
+                        
+                        const mediaRecorder = new MediaRecorder(dest.stream);
+                        const chunks = [];
+                        
+                        mediaRecorder.ondataavailable = (event) => {
+                            if (event.data.size > 0) {
+                                chunks.push(event.data);
+                            }
+                        };
+                        
+                        mediaRecorder.onstop = async () => {
+                            const blob = new Blob(chunks, { type: 'audio/mp3' });
+                            const arrayBuffer = await blob.arrayBuffer();
+                            resolve(arrayBuffer);
+                        };
+                        
+                        audio.play();
+                        mediaRecorder.start();
+                        
+                        audio.addEventListener('ended', () => {
+                            mediaRecorder.stop();
+                        });
+                        
+                    } catch (error) {
+                        reject(error);
+                    }
+                });
+                
+                audio.addEventListener('error', (error) => {
+                    reject(new Error('Không thể load audio: ' + error.message));
+                });
+                
+                audio.src = url;
+            });
+        }
+
+        async function processAudio() {
+            const urlInput = document.getElementById('mp3Url');
+            const multiplierSelect = document.getElementById('multiplier');
+            const processBtn = document.getElementById('processBtn');
+            const url = urlInput.value.trim();
+            const multiplier = parseInt(multiplierSelect.value, 10);
+
+            if (!url) {
+                showStatus('Vui lòng nhập URL của file audio', 'error');
+                return;
+            }
+
+            if (!url.match(/\.(mp3|wav|ogg|m4a)(\?.*)?$/i)) {
+                showStatus('URL phải là file audio (mp3, wav, ogg, m4a)', 'error');
+                return;
+            }
+
+            try {
+                initAudioContext();
+                processBtn.disabled = true;
+                showProgress(true, 0);
+                document.getElementById('downloadSection').style.display = 'none';
+                document.getElementById('audioPreview').innerHTML = '';
+
+                showStatus('Đang tải file audio...', 'loading');
+                showProgress(true, 20);
+
+                const arrayBuffer = await fetchAudioData(url);
+                
+                showStatus('Đang giải mã audio...', 'loading');
+                showProgress(true, 40);
+
+                const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+                
+                showStatus(`Đang nhân bản file lên x${multiplier} và ghép nối...`, 'loading');
+                showProgress(true, 60);
+
+                const concatenatedBuffer = audioContext.createBuffer(
+                    audioBuffer.numberOfChannels,
+                    audioBuffer.length * multiplier,
+                    audioBuffer.sampleRate
+                );
+
+                for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+                    const originalData = audioBuffer.getChannelData(channel);
+                    const newData = concatenatedBuffer.getChannelData(channel);
+                    
+                    for (let i = 0; i < multiplier; i++) {
+                        newData.set(originalData, i * originalData.length);
+                    }
+                }
+
+                processedAudioBuffer = concatenatedBuffer;
+                
+                showStatus('Đang tạo file để tải xuống...', 'loading');
+                showProgress(true, 80);
+
+                await createDownloadableFile(concatenatedBuffer, multiplier);
+                
+                showProgress(true, 100);
+                showStatus(`Hoàn thành! File đã được nhân bản x${multiplier} thành công.`, 'success');
+                
+                setTimeout(() => {
+                    showProgress(false);
+                }, 1000);
+
+            } catch (error) {
+                console.error('Lỗi xử lý:', error);
+                showStatus(`Lỗi: ${error.message}. Vui lòng thử lại với URL khác.`, 'error');
+                showProgress(false);
+            } finally {
+                processBtn.disabled = false;
+            }
+        }
+
+        async function createDownloadableFile(audioBuffer, multiplier) {
+            const wavArrayBuffer = audioBufferToWav(audioBuffer);
+            const blob = new Blob([wavArrayBuffer], { type: 'audio/wav' });
+            
+            const url = URL.createObjectURL(blob);
+            
+            const audioPreview = document.getElementById('audioPreview');
+            audioPreview.innerHTML = `
+                <h3>🎧 Nghe trước:</h3>
+                <audio controls src="${url}"></audio>
+            `;
+            
+            const downloadBtn = document.getElementById('downloadBtn');
+            downloadBtn.href = url;
+            downloadBtn.download = `audio_x${multiplier}_${Date.now()}.wav`;
+            document.getElementById('downloadSection').style.display = 'block';
+        }
+
+        function audioBufferToWav(buffer) {
+            const length = buffer.length;
+            const numberOfChannels = buffer.numberOfChannels;
+            const sampleRate = buffer.sampleRate;
+            const arrayBuffer = new ArrayBuffer(44 + length * numberOfChannels * 2);
+            const view = new DataView(arrayBuffer);
+            
+            const writeString = (offset, string) => {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            };
+            
+            writeString(0, 'RIFF');
+            view.setUint32(4, 36 + length * numberOfChannels * 2, true);
+            writeString(8, 'WAVE');
+            writeString(12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true);
+            view.setUint16(22, numberOfChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, sampleRate * numberOfChannels * 2, true);
+            view.setUint16(32, numberOfChannels * 2, true);
+            view.setUint16(34, 16, true);
+            writeString(36, 'data');
+            view.setUint32(40, length * numberOfChannels * 2, true);
+            
+            let offset = 44;
+            for (let i = 0; i < length; i++) {
+                for (let channel = 0; channel < numberOfChannels; channel++) {
+                    const sample = Math.max(-1, Math.min(1, buffer.getChannelData(channel)[i]));
+                    view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
+                    offset += 2;
+                }
+            }
+            
+            return arrayBuffer;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('mp3Url').addEventListener('paste', function(e) {
+                setTimeout(() => {
+                    const url = this.value.trim();
+                    if (url) {
+                        showStatus('URL đã được dán. Bấm nút để xử lý.', 'loading');
+                    }
+                }, 100);
+            });
+
+            document.getElementById('mp3Url').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    processAudio();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
